@@ -1,0 +1,20 @@
+[package]
+name = "outfit-guard"
+version = "0.1.3"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+name = "outfit_guard"
+crate-type = ["cdylib"]
+
+[dependencies]
+# PengVIn's mod SDK (MIT), vendored so the build doesn't depend on a PengVIn version.
+pengvin-mod = { path = "crates/pengvin-mod" }
+
+[profile.release]
+strip = true
+lto = true
+
+[workspace]
