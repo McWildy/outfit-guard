@@ -1,4 +1,12 @@
--- Outfit guard (WRITES GAME STATE: saved outfits, and the worn jacket).
+-- Outfit Guard 0.1.3 by McWildy, script-only version for VISE. MIT License.
+-- https://github.com/McWildy/outfit-guard
+-- Back up your saves first.
+
+-- SETTINGS: change true to false to turn a part off.
+local PROTECT_SAVED_OUTFITS = true -- put saved outfits back when the car trunk changes them
+local RESTORE_JACKET_AFTER_ARMOR = true -- put the jacket back on when body armor comes off
+
+-- How it works (WRITES GAME STATE: saved outfits, and the worn jacket).
 -- The game has no way to save over an existing outfit, so an outfit that changes
 -- was changed by the trunk bug: it is put back. New outfits are picked up and
 -- deleted ones forgotten without any key press.
@@ -47,11 +55,7 @@ local MAX_ITEMS = 20
 local SCAN_EVERY = 0.5
 local RETRY_EVERY = 5
 
--- Set from PengVIn's Mods menu through the outfit_guard:config event.
-local settings = { protect = true, jacket = true }
--- Nothing is written until the settings arrived, or this long after the script started.
-local SETTINGS_WAIT = 5
-local configured = false
+local settings = { protect = PROTECT_SAVED_OUTFITS, jacket = RESTORE_JACKET_AFTER_ARMOR }
 
 local timer, clock = 0, 0
 local trusted = nil -- trusted[who][outfit] = list of items, persisted
@@ -510,7 +514,7 @@ vise.on_tick(function(dt)
         end
     end
 
-    if timer >= SCAN_EVERY and (configured or clock >= SETTINGS_WAIT) then
+    if timer >= SCAN_EVERY then
         timer = 0
         guard(scan)
         if settings.jacket then
@@ -518,22 +522,6 @@ vise.on_tick(function(dt)
             guard(watch_partner)
         else
             vests = {}
-        end
-    end
-end)
-
-pcall(vise.events.on, "outfit_guard:config", function(data)
-    if type(data) ~= "table" then
-        return
-    end
-    if not configured then
-        configured = true
-        log("settings received from the menu")
-    end
-    for _, key in { "protect", "jacket" } do
-        if type(data[key]) == "boolean" and data[key] ~= settings[key] then
-            settings[key] = data[key]
-            log("setting " .. key .. " = " .. tostring(data[key]))
         end
     end
 end)

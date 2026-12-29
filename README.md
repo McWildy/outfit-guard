@@ -1,25 +1,30 @@
-# Outfit Guard
+# Outfit Guard (VISE script only)
 
-Changing clothes at a car trunk can write what you are wearing, such as body armor, into your saved outfit and hide its jacket. This mod undoes that.
+Changing clothes at a car trunk can write what you are wearing, such as body armor, into your saved outfit and hide its jacket. This script undoes that.
 
-- **Protect saved outfits:** a change to an existing saved outfit is put back. New outfits are protected as soon as you save them, deleted ones are forgotten.
-- **Restore jacket after armor:** when body armor comes off, the jacket it covered goes back on. This also works for the partner while Jason and Lucia are together.
+- **Protects saved outfits:** a change to an existing saved outfit is put back.
+- **Restores your jacket:** when body armor comes off, the jacket it covered goes back on, also for the partner while Jason and Lucia are together.
 
-Both switches are under **Settings > PengVIn > Mods**. There are no hotkeys.
+This branch is for ports that run [VISE](https://github.com/letilav0/VISE) scripts. **On PengVIn, use the [normal version](https://github.com/McWildy/outfit-guard) instead**, it has switches in the menu. Don't run both at once.
+
+> **Not tested outside PengVIn yet.** Back up your saves first: the script changes saved outfits.
+
+## Install
+
+1. You need title build 1.0.2.1 and VISE with its Luau plugin. Written against VISE 1.2.
+2. Put `outfit_guard.luau` in VISE's `scripts` folder.
+3. Start the game. VISE's log should say `[guard] loaded`.
+
+To turn a part off, change `true` to `false` at the top of the file.
 
 ## Good to know
 
-- Needs [VISE](https://github.com/letilav0/VISE). Made for title build 1.0.2.1, single player.
-- **Back up your saves first.** The mod changes saved outfits.
 - After loading a save, only added body armor counts as damage. Any other difference is taken as that save's own outfit and kept.
-- Mods that edit saved outfits on purpose will have their changes undone while **Protect saved outfits** is on.
+- Mods that edit saved outfits on purpose will have their changes undone while `PROTECT_SAVED_OUTFITS` is on.
 
-## Build and test
+## Test
 
-```sh
-cargo build --release --locked
-lua tests/simulate.lua scripts/outfit_guard.luau   # Lua 5.4
-```
+`lua tests/simulate.lua outfit_guard.luau` (Lua 5.4)
 
 ## Credits
 

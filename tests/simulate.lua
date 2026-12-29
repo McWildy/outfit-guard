@@ -32,9 +32,15 @@ local N={
  ['MISC::_HAS_OUTFIT_REQUEST_LOADED']=function() return true end,
  ['INVENTORY::_APPLY_INVENTORY_ITEM_TO_PED']=function(p,c) local n={table.unpack(cols[c] or W.slots[string.format('%08X',c)])}; if p=='pedJ' then W.worn=n else P.partner=n end end,
 }
-vise={log=function(t) logs[#logs+1]=t end,on_tick=function(f) tick=f end,on_unload=function() end,events={on=function(_,f) vise.cfg=f end},
+vise={log=function(t) logs[#logs+1]=t end,on_tick=function(f) tick=f end,on_unload=function() end,
  storage={get=function(k) return store[k] end,set=function(k,v) store[k]=v return true end},
  native={available=function() return true end,call=function(n,s,...) return assert(N[n],n)(...) end}}
+-- Starts the script with the settings at the top of the file changed.
+local function start(protect,jacket)
+  local text,n1=src:gsub('(local PROTECT_SAVED_OUTFITS = )true','%1'..tostring(protect))
+  local n2; text,n2=text:gsub('(local RESTORE_JACKET_AFTER_ARMOR = )true','%1'..tostring(jacket))
+  assert(n1==1 and n2==1,'settings not found'); assert(load(text))()
+end
 local function run(sec) for _=1,sec*20 do tick(0.05) end end
 local function take(x) local i=has(W.worn,x); if i then table.remove(W.worn,i) end end
 local function jacket(k) return it(k==A and 0x1009 or 0x2009) end
@@ -43,10 +49,10 @@ local function armor_off() take(VEST) end
 local function pick(k) local v=has(W.worn,VEST); W.active=k; W.worn={table.unpack(W.slots[k])}
   if v then W.slots[k][#W.slots[k]+1]=VEST; take(jacket(k)); W.worn[#W.worn+1]=VEST end end
 local fails=0
-local function test(name,fn,want)
+local function test(name,fn,want,jacket_off)
   store={}; logs={}; cols={}
   W={active=A,slots={[A]=outfit(0x1000,true),[B]=outfit(0x2000,true)}}; W.worn={table.unpack(W.slots[A])}
-  assert(load(src))(); vise.cfg({protect=true,jacket=true}); run(1); fn(); run(3)
+  start(true,not jacket_off); run(1); fn(); run(3)
   local ok=true; for x,v in pairs(want) do if (has(W.worn,x)~=nil)~=v then ok=false end end
   for k,s in pairs(W.slots) do if has(s,VEST) or not has(s,jacket(k)) then ok=false end end
   for _ in pairs(cols) do ok=false; name=name..' LEAK' end
@@ -63,15 +69,15 @@ test('ground hat replaces hat during armor after switch',function() armor_on() r
 test('jacket removed before armor stays off',function() take(JA) run(1) W.worn[#W.worn+1]=VEST run(3) armor_off() end,{[JA]=false})
 test('all other clothes changed: left alone',function() armor_on() run(3) W.worn={VEST,it(0x7001)} run(1) armor_off() end,{[JA]=false})
 test('two outfit switches',function() armor_on() run(2) pick(B) run(1) pick(A) run(2) armor_off() end,{[JA]=true,[JB]=false})
-test('jacket switch off in menu',function() vise.cfg({protect=true,jacket=false}) armor_on() run(2) pick(B) run(2) armor_off() end,{[JB]=false})
+test('jacket setting off',function() armor_on() run(2) pick(B) run(2) armor_off() end,{[JB]=false},true)
 
 -- loading a save: same script storage, other slots
 local function load_test(name,slotA,want,cfg,quiet)
   store={}; logs={}; cols={}
   W={active=A,slots={[A]=outfit(0x1000,true),[B]=outfit(0x2000,true)}}; W.worn={table.unpack(W.slots[A])}
-  assert(load(src))(); if cfg then vise.cfg({protect=true,jacket=true}) end run(8)
+  start(true,true); run(8)
   W.slots[A]=slotA; logs={}
-  assert(load(src))(); if cfg==false then run(1.5) vise.cfg({protect=false,jacket=false}) elseif cfg then vise.cfg(cfg) end run(8)
+  start(cfg.protect,cfg.jacket); run(8)
   local got=table.concat(W.slots[A],' '); local ok=#W.slots[A]==#want
   for _,x in ipairs(want) do ok=ok and has(W.slots[A],x)~=nil end
   for _,l in ipairs(logs) do if quiet and l:find('Jason') then ok=false end end
@@ -86,8 +92,8 @@ load_test('load: armor in outfit is removed',with(VEST),full,{protect=true,jacke
 load_test('load: armor and jacket lost is repaired',{it(0x1001),it(0x1002),it(0x1003),HAT,VEST},full,{protect=true,jacket=true})
 load_test('load: similar outfit of another save is kept',{table.unpack(other)},other,{protect=true,jacket=true})
 load_test('load: outfit with a piece less is kept',{it(0x1001),it(0x1002),it(0x1003),it(0x1009)},{it(0x1001),it(0x1002),it(0x1003),it(0x1009)},{protect=true,jacket=true})
-load_test('protection off in menu: nothing touched before the setting arrives',with(VEST),with(VEST),false)
-load_test('menu never answers: still protects',with(VEST),full,nil)
+load_test('protection setting off: nothing touched',with(VEST),with(VEST),{protect=false,jacket=true})
+load_test('jacket setting off: outfits still protected',with(VEST),full,{protect=true,jacket=false})
 
 -- Lucia next to Jason. P.partner is what she wears.
 local LV,LJ=it(0x4F08B5C2),it(0x3009)

@@ -1,8 +1,0 @@
-name = "Outfit Guard"
-version = "0.1.3"
-author = "McWildy"
-description = "Keeps saved outfits from being changed by the car trunk, and puts your jacket back on after body armor."
-library = "liboutfit_guard.so"
-requires = ["vise"]
-abi = "1.6"
-enabled = false
